@@ -274,11 +274,12 @@ Sect. 9.1, 9.2
 **Exercises:**
 9.5, 9.7
 
-<div style="color: #D3D3D3;">
 
 #### Nov 24 -- Nov 26
 
 No classes. Thanksgiving break.
+
+<div style="color: #D3D3D3;">
 
 #### Dec 1 -- Dec 3
 <!-- Modeling and checking reactive systems with the Kind 2 model checker.
