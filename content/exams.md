@@ -46,4 +46,12 @@ It will contain a mix of true/false, multiple choice, short answer questions, an
 
 ### Final
 
-[TBA]
+The final will be comprehensive and cover material covered in the course
+but with the same exceptions as in the two midterms.
+Additionally, you can safely assume that there will be **no** questions
+on the material covered in Section 9.3 of the textbook.
+
+The exam format will be the same as for the midterms.
+The test will be again closed books, notes, laptops and other electronic devices.
+However, this time you are allowed to bring up to _4 pages_ 
+(two sheet front and back) of notes.
