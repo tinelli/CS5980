@@ -62,7 +62,7 @@ The Synchronous Model [Part III](chap2c.pdf),
 **Readings:**
 Sect. 2.4;
 Lucent [primer](https://kind.cs.uiowa.edu/docs/main/user/lucent-primer/);
-Lustre [examples](examples.lus) seen in class
+Lucent [examples](examples.lus) seen in class
 <br>
 **Exercises:**
 2.6, 2.15, 2.17, exercises in class notes
@@ -76,7 +76,7 @@ Transition systems.
 Safety properties and invariants.
 
 **Notes:**
-Safety Requirements [Part I](chap3a.pdf) and [Part II](chap3b.pdf) <!-- , , and [Part III](chap3c.pdf) -->
+Safety Requirements [Part I](chap3a.pdf) and [Part II](chap3b.pdf)
 <br>
 **Readings:**
 Sect. 3.1–3.2;
