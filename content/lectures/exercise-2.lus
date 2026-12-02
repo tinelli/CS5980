@@ -1,0 +1,188 @@
+
+(* Exercise 2
+
+   Based on Figure 2.25 of Alur.
+*)
+
+type event = enum { abs, pres } ;
+
+(* We want to define a non-deterministic arbiter that grants at most one request at a time. 
+   The arbiter has two inputs req1 and req2, and two outputs grant1 and grant2.
+   - R1: If both requests are present, the arbiter chooses to grant
+         either one of them, non-deterministically.
+   - R2: If only one request is present, it is granted.
+   - R3: If no requests are present, no grants are given.
+
+   We can capture these requirements using the following stand-alone contract.
+*)
+
+contract ArbiterContract(req1, req2: event) returns (grant1, grant2: event);
+let
+  guarantee "R1" req1 = pres and req2 = pres => 
+                   -- exactly one of the grants is present
+                   grant1 <> grant2 ; 
+  guarantee "R2" (req1 = pres and req2 = abs  => grant1 = pres) and
+                 (req1 = abs  and req2 = pres => grant2 = pres) ;
+  guarantee "R3"
+    req1 = abs and req2 = abs => grant1 = abs and grant2 = abs ;
+tel
+
+(* First attempt.
+   Violates R1, because it grants both requests when both are present.
+*)
+node Arbiter1(req1, req2: event) returns (grant1, grant2: event) ;
+con
+  import ArbiterContract(req1, req2) returns (grant1, grant2) ;
+noc
+let
+  grant1 = if req1 = pres then pres else abs ;
+  grant2 = if req2 = pres then pres else abs ;
+tel
+
+(* Second attempt.
+   Still violates R1, because it grants neither request when both are present.
+*)
+node Arbiter2(req1, req2: event) returns (grant1, grant2: event) ;
+con
+  import ArbiterContract(req1, req2) returns (grant1, grant2) ;
+noc
+let
+  grant1 = if req1 = pres and req2 = abs then pres else abs;
+  grant2 = if req2 = pres and req1 = abs then pres else abs;
+tel
+
+(* Third attempt.
+   Satisfies the contract but always prefers the first request over the second.
+   This is a *deterministic* arbiter. 
+   The state in which both requests are present and 
+   the second is granted is unreachable.
+*)
+node Arbiter3(req1, req2: event) returns (grant1, grant2: event) ;
+con
+  import ArbiterContract(req1, req2) returns (grant1, grant2) ;
+noc
+let
+  grant1 = if req1 = pres then pres else abs;
+  grant2 = if req2 = pres and req1 = abs then pres else abs;
+
+  -- fails this check
+  -- check reachable req1 = pres and req2 = pres and grant2 = pres ;
+tel
+
+(* Fourth attempt.
+   We introduce a local variable turn that is non-deterministically chosen 
+   to be either 1 or 2 at each step. Each request is granted if it is its turn.
+   Fails R2 because it will deny a request if its not its turn, 
+   even if it is the only request.
+*)
+node Arbiter4(req1, req2: event) returns (grant1, grant2: event) ;
+con
+  import ArbiterContract(req1, req2) returns (grant1, grant2) ;
+noc
+  var turn: int;
+let
+  turn = any { n : int | n = 1 or n = 2 } ;
+  grant1 = if req1 = pres and turn = 1 then pres else abs;
+  grant2 = if req2 = pres and turn = 2 then pres else abs;
+tel
+
+(* Fifth attempt.
+   We still have turn as before but we make sure that 
+   if only one request is present, it is granted regardless of turn.
+   This satisfies the contract and is non-deterministic.
+*)
+  node Arbiter5(req1, req2: event) returns (grant1, grant2: event) ;
+  con
+    import ArbiterContract(req1, req2) returns (grant1, grant2) ;
+  noc
+    var turn: int;
+  let
+    turn = any { n : int | n = 1 or n = 2 } ;
+
+    grant1 = if req1 = pres and (req2 = abs or turn = 1) then pres else abs;
+    grant2 = if req2 = pres and (req1 = abs or turn = 2) then pres else abs;
+
+    -- state with both requests present and grant1 granted is reachable
+    check reachable req1 = pres and req2 = pres and grant1 = pres ;
+    -- state with both requests present and grant2 granted is reachable
+    check reachable req1 = pres and req2 = pres and grant2 = pres ;
+
+  tel
+
+(* Alternative to the fifth attempt.
+   We define turns in a different way, taking the requests into account.
+   This satisfies the contract and is non-deterministic.
+*)
+node Arbiter6(req1, req2: event) returns (grant1, grant2: event) ;
+con
+  import ArbiterContract(req1, req2) returns (grant1, grant2) ;
+noc
+  var turn: int;
+let
+  turn = any { n : int | (n = 1 and req1 = pres) or (n = 2 and req2 = pres) } ;
+
+  grant1 = if turn = 1 then pres else abs;
+  grant2 = if turn = 2 then pres else abs;
+
+  -- state with both requests present and grant1 granted is reachable
+  check reachable req1 = pres and req2 = pres and grant1 = pres ;
+  -- state with both requests present and grant2 granted is reachable
+  check reachable req1 = pres and req2 = pres and grant2 = pres ;
+
+tel
+
+(* Note:
+   Arbiter5 and Arbiter6 satisfy the same contract but are *not* behaviorally 
+   equivalent: in the presence of both requests, Arbiter5 can grant one request
+   and Arbiter6 can grant the other.
+   In fact, Arbiter5 is not even behaviorally equivalent to itself! 
+   Different instances of Arbiter5 can make a different choice when both requests 
+   are present. This is to be expected because of the non-determinism requirement.
+   Put another way, even if the component is stateless, it is not *functional*:
+   it maps the same input to different outputs.
+*)
+
+node Obs5(req1, req2: event) returns (grant1a, grant2a, grant1b, grant2b: event) ;
+let
+  (grant1a, grant2a) = Arbiter5(req1, req2) ;
+  (grant1b, grant2b) = Arbiter5(req1, req2) ;
+
+  -- this fails
+  check "Equiv" grant1a = grant1b and grant2a = grant2b ;
+tel
+
+(* To model a component that is *deterministic but just underspecified*
+   we can use the choose operator instead of the any operator.
+ 
+   The following arbiter is deterministic but underspecified in its choice
+   of which request to grant when both are present.
+   In other words, its is functional even if it is not fully specified.
+*)
+node Arbiter7(req1, req2: event) returns (grant1, grant2: event) ;
+con
+  import ArbiterContract(req1, req2) returns (grant1, grant2) ;
+noc
+  var turn: int;
+let
+  turn = choose { n : int | n = 1 or n = 2 } ;
+
+  grant1 = if req1 = pres and (req2 = abs or turn = 1) then pres else abs;
+  grant2 = if req2 = pres and (req1 = abs or turn = 2) then pres else abs;
+
+  -- both of these reachability checks succeed because there is a refinement
+  -- of this component that grants the first request when both are present and
+  -- another one that grants the second request.
+  check reachable req1 = pres and req2 = pres and grant1 = pres ;
+  check reachable req1 = pres and req2 = pres and grant2 = pres ;
+tel
+
+node Obs7(req1, req2: event) returns (grant1a, grant2a, grant1b, grant2b: event) ;
+let
+  (grant1a, grant2a) = Arbiter7(req1, req2) ;
+  (grant1b, grant2b) = Arbiter7(req1, req2) ;
+
+  -- this check passes because the arbiter is deterministic
+  -- even if we do not know which request it will grant 
+  -- when both are present
+  check "Equiv" grant1a = grant1b and grant2a = grant2b ;
+tel

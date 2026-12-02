@@ -1,0 +1,110 @@
+
+(* Exercise 1
+
+  Based on Figure 2.2 of Alur.
+      
+  A simple switch that can be in one of two states: on or off.
+  The switch changes state based on the press input and a counter x.
+ 
+             *----*                                     *----*
+   (~press)  |    |     (~press & x < 4) -> x := x + 1  |    |
+             |    v                                     |    v
+            +-------+            (press)               +------+
+int x := 0  |       |--------------------------------->|      |
+  --------> |  off  |    (press | x >= 4) -> x := 0    |  on  |
+            |       |<---------------------------------|      |
+            +-------+                                  +------+
+*)
+
+type status = enum { on, off };
+
+(*
+  Idiomatic definition of Switch component in Lucent.
+  One equation per internal/output variable.
+*)
+node Switch1(press: bool) returns (mode: status) ;
+ var x: int ;
+let
+   mode = if (off -> pre mode) = off  -- always true in the inital state
+            then -- off
+              if press then on else off
+            else -- on
+              if press or (0 -> pre x) >= 4 then off else on ;  
+
+   x = if (off -> pre mode) = off 
+            then -- off
+              0 -> pre x
+            else -- on
+             if press or (0 -> pre x) >= 4 then 0 else (0 -> pre x) + 1 ;
+tel
+
+(* Note: 
+  Defining mode and x with  
+     mode = off -> ...
+     x = 0 -> ...
+  would be incorrect. It would amont to ignoring 
+  the first value of press. 
+  We should understand the initializations
+  mode = off and x := 0 in the EMS as providing 
+  the *default* values of mode and x in the initial state, 
+  not as assignment in the first step.
+  When press is true in the first step, the value of mode 
+  should be on already
+*)
+
+(*
+  Alternative implementation of the switch component based
+  on a more explicit state machine representation.
+*)
+node Switch2(press: bool) returns (mode: status) ;
+ var x: int ;
+ -- Auxiliary variables to hold the previous values of x and mode
+ var pre_x: int ; pre_mode : status ;
+let
+  -- The value of pre_x in the initial state is 
+  -- the initialization value of x in the ESM above.
+  pre_x = 0 -> pre x ;
+  -- pre_mode is defined analogously to pre_x.
+  pre_mode = off -> pre mode ;
+
+  -- Mode definition is provived by if statements 
+  -- that mirror the state machine transitions.
+  -- Note that values that do not change in a transition
+  -- must be explicitly assigned their previous values
+  -- (directly of via the pre_ variables).
+  if pre_mode = off 
+    then -- off
+      if press then mode = on  ; x = pre_x ;
+               else mode = off ; x = pre_x ;
+      fi
+    else -- on
+      if press or pre_x >= 4 then mode = off ; x = 0 ;
+                              else mode = on  ; x = pre_x + 1 ;
+      fi
+  fi
+tel
+
+(* Note:
+  since x does not change in either transitions from off mode,
+  we can factor out its assignment and write the definition of x as follows:
+    then -- off
+      if press then mode = on  ; 
+               else mode = off ;
+      fi
+      x = pre_x ;
+    else -- on
+  *)
+
+(*
+   The following observer node checks that the two definitions 
+   of the switch are equivalent by cheking that at every step
+   the values of mode  is the same in both implementations 
+   when given the same input press.
+*)
+node Obs(press: bool) returns (mode1, mode2: status) ;
+let
+  mode1 = Switch1(press);
+  mode2 = Switch2(press);
+
+  check "Equiv" mode1 = mode2;
+tel
