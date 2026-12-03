@@ -1,0 +1,87 @@
+
+type nat = subrange [0, *] of int;
+
+type event = bool ;
+
+-- -1 indicates that the event is not present, 
+-- otherwise the event is present and the value is non-negative.
+type nat_event = subrange [-1, *] of int;
+-- -1.0 indicates that the event is not present, 
+-- otherwise the event is present and the value is non-negative.
+type real_event = subtype { x: real | x = -1.0 or x >= 0.0 } ;
+
+
+node CruiseController(second, rotate, cruise, dec, inc: event) 
+returns (speed: nat; F: real_event; cruiseSpeed: nat_event) ;
+let
+  speed = MeasureSpeed(second, rotate);
+  F = ControlSpeed(speed, cruiseSpeed);
+  cruiseSpeed = SetSpeed(speed, cruise, dec, inc);
+tel
+
+const k : nat = 4;
+function round_off(m: int) returns (n: int) ;
+let
+  n = m ; -- for simplicity now
+tel
+
+
+node MeasureSpeed(second, rotate: event) returns (speed: nat) ;
+  var count, s: int;
+  var pre_count, pre_s: int;
+let
+  pre_count = 0 -> pre count;
+  pre_s = 0 -> pre s;
+
+  speed = 0 ;
+  count = 0;
+  s = 0 ;
+tel
+
+node imported ControlSpeed(speed: nat; cruiseSpeed: nat_event) returns (F: real_event) ;
+
+const minSpeed: nat = 30;
+const maxSpeed: nat = 65;
+
+const Abs : nat_event = -1 ;
+
+function absent (x: nat_event) returns (b: bool) ;
+let
+  b = x = Abs ;
+tel
+
+function present (x: nat_event) returns (b: bool) ;
+let
+  b = x <> Abs ;
+tel
+
+function toInt (b: bool) returns (n: int) ;
+let
+  n = if b then 1 else 0 ;
+tel
+
+node imported SetSpeed(speed: nat; cruise, dec, inc: event) returns (cruiseSpeed: nat_event) ;
+con
+  assume "Input events are mutually exclusive" 
+    toInt(cruise) + toInt(dec) + toInt(inc) <= 1;
+noc
+
+--  Invariants to be satisfied by the SetSpeed node:
+--   check "Speed" present(cruiseSpeed) => minSpeed <= cruiseSpeed and cruiseSpeed <= maxSpeed;
+--   check "On1" on => present(cruiseSpeed);
+--   check "Off" not on => absent(cruiseSpeed);
+--   check "cruise 1" cruise => on <> pre_on ;
+--   check "cruise 2" not cruise => on = pre_on ;
+--   check "cruise 3" on and cruise and minSpeed <= speed and speed <= maxSpeed => cruiseSpeed = speed ;
+--   check "cruise 4" on and cruise and speed < minSpeed => cruiseSpeed = minSpeed ;
+--   check "cruise 5" on and cruise and speed > maxSpeed => cruiseSpeed = maxSpeed ;
+--   check "Inc 1" on and inc and pre_s < maxSpeed => cruiseSpeed = pre_s + 1;
+--   check "Inc 2" on and inc and pre_s = maxSpeed => cruiseSpeed = maxSpeed;
+--   check "Dec 1" on and dec and pre_s > minSpeed => cruiseSpeed = pre_s - 1;
+--   check "Dec 2" on and dec and pre_s = minSpeed => cruiseSpeed = minSpeed;
+--   check "Steady" true -> on and not cruise and not (inc or dec) => cruiseSpeed = pre cruiseSpeed;
+
+
+-- Define node below as in Exercise 2.21
+node imported SetSpeed2(speed: nat; cruise, dec, inc, pause: event) returns (cruiseSpeed: nat_event) ;
+
