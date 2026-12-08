@@ -283,7 +283,7 @@ No classes. Thanksgiving break.
 Modeling and checking reactive systems with the Kind 2 model checker.
 In-class exercises.
 Modeling examples from the textbook in Kind 2.
-
+<br>
 **Exercises:**
 Fully solved version of [Exercise 1](example-1.lus), [Exercise 2](example-2.lus) and [Exercise 3](exercise-3.lus)
 
@@ -294,3 +294,6 @@ Kind 2 examples: [Miscellaneous](https://kind.cs.uiowa.edu/app/#examples%2FAlur)
 
 More modeling and checking reactive systems with Kind 2.
 Modeling examples from the textbook in Kind 2.
+<br>
+**Exercises:**
+[Exercise 4](example-4-temp.lus)
