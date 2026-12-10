@@ -293,4 +293,5 @@ More modeling and checking reactive systems with Kind 2.
 Modeling examples from the textbook in Kind 2.
 <br>
 **Exercises:**
-[Exercise 4](exercise-4-temp.lus)
+[Exercise 4](exercise-4-temp.lus),
+[Exercise 5](exercise-5-temp.lus)
